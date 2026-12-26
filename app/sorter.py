@@ -283,6 +283,12 @@ async def sort_project(
 
     current = await backend.get_tasks(project)
     current_ids = {t.id for t in current}
+    # Renamed while the LLM was thinking: its answer is about the old name. The
+    # rename starts another sort, which places the task.
+    categorized = {t.id: t.content for t in tasks}
+    renamed = {t.id for t in current if categorized.get(t.id, t.content) != t.content}
+    for tid in renamed:
+        assignments.pop(tid, None)
     ordered = [
         tid for tid in compute_reorder(current, project.categories, assignments)
         if tid in current_ids
@@ -292,10 +298,8 @@ async def sort_project(
     id_to_content = {t.id: t.content for t in current}
     content_updates: list[tuple[str, str, str]] = []  # (task_id, old, new)
     if additional_instructions:
-        categorized = {t.id: t.content for t in tasks}
         for t in current:
-            # Renamed while the LLM was thinking: its answer is about the old name.
-            if categorized.get(t.id) != t.content:
+            if t.id in renamed:
                 continue
             # Prefer LLM-derived transformation; fall back to cached hit
             trans = llm_transformed.get(t.id, hit_transformed.get(t.id))

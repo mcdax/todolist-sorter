@@ -316,6 +316,36 @@ async def test_sort_project_keeps_a_name_changed_meanwhile(session: Session):
 
 
 @pytest.mark.asyncio
+async def test_sort_project_does_not_place_a_renamed_task_by_its_old_name(session: Session):
+    pid = uuid4()
+    session.add(SortingProject(
+        id=pid, name="Lidl", provider="todoist",
+        external_project_id="999",
+        categories=["🥛 Dairy", "🍎 Fruit"],
+    ))
+    session.commit()
+
+    backend = MagicMock()
+    backend.get_tasks = AsyncMock(side_effect=[
+        [Task(id="T1", content="Apple"), Task(id="T2", content="Milk")],
+        [Task(id="T1", content="Apple"), Task(id="T2", content="Lemon")],
+    ])
+    backend.reorder = AsyncMock()
+
+    async def _llm(**kw):
+        return CategorizedItems(assignments=[
+            Assignment(item_id="T1", category_name="🍎 Fruit"),
+            Assignment(item_id="T2", category_name="🥛 Dairy"),
+        ])
+
+    await sort_project(
+        project_id=pid, session=session,
+        backend=backend, llm_model="x", categorize_fn=_llm,
+    )
+    backend.reorder.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_sort_project_cached_transformation_applied_on_hit(session: Session):
     pid = uuid4()
     session.add(SortingProject(

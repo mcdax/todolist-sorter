@@ -141,6 +141,7 @@ def _event(name: str, *changed: str, tid: str = "t1", project_id: str | None = "
     (_event("task.updated", "title"), "queued", True),
     (_event("task.updated", "title", tid="just-sorted"), "queued", True),
     (_event("task.updated", "project_id"), "queued", True),
+    (_event("task.updated", "deleted_at"), "queued", True),  # back from the trash
     (_event("task.updated", "position"), "ignored", False),
     (_event("task.updated", "labels", "due"), "ignored", False),
     (_event("task.completed"), "ignored", False),

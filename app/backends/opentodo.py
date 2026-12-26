@@ -19,7 +19,8 @@ _EVENTS = {
     "task.reopened": "item:added",
     "task.updated": "item:renamed",
 }
-_RELEVANT = {"title", "project_id", "parent_id"}
+# "deleted_at" changes in an update when a task comes back from the trash.
+_RELEVANT = {"title", "project_id", "parent_id", "deleted_at"}
 # Older deliveries are refused, so a captured request cannot be replayed.
 _TOLERANCE_SECONDS = 300
 
