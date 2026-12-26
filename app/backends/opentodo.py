@@ -10,12 +10,16 @@ import httpx
 from app.backends.base import ProviderProject, Task, get_header
 from app.models import SortingProject
 
-# The webhook route speaks Todoist's event names; translate to those.
+# The route drops Todoist's "item:updated" for a while after a sort, because
+# Todoist reports our own reordering. OpenTodo says what changed, so no edit has
+# to be dropped here: moves are ignored below, and a title we wrote ourselves is
+# in the cache already and leads to a sort that finds nothing to do.
 _EVENTS = {
     "task.created": "item:added",
     "task.reopened": "item:added",
-    "task.updated": "item:updated",
+    "task.updated": "item:renamed",
 }
+_RELEVANT = {"title", "project_id", "parent_id"}
 # Older deliveries are refused, so a captured request cannot be replayed.
 _TOLERANCE_SECONDS = 300
 
@@ -60,7 +64,11 @@ class OpenTodoBackend:
 
     def _task(self, payload: dict) -> dict:
         """The task of an event that can change the order, else {}."""
-        if payload.get("event") not in _EVENTS:
+        event = payload.get("event")
+        if event not in _EVENTS:
+            return {}
+        # Our own reordering, a new label or a due date need no sorting.
+        if event == "task.updated" and not _RELEVANT & (payload.get("changes") or {}).keys():
             return {}
         return (payload.get("data") or {}).get("task") or {}
 

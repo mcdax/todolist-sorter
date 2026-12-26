@@ -292,8 +292,10 @@ async def sort_project(
     id_to_content = {t.id: t.content for t in current}
     content_updates: list[tuple[str, str, str]] = []  # (task_id, old, new)
     if additional_instructions:
+        categorized = {t.id: t.content for t in tasks}
         for t in current:
-            if t.id not in current_ids:
+            # Renamed while the LLM was thinking: its answer is about the old name.
+            if categorized.get(t.id) != t.content:
                 continue
             # Prefer LLM-derived transformation; fall back to cached hit
             trans = llm_transformed.get(t.id, hit_transformed.get(t.id))

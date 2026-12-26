@@ -284,7 +284,7 @@ No app and no OAuth needed, so steps 1, 4 and 5 fall away.
 2. Create a webhook to `https://sorter.example.com/webhook/opentodo` for the
    events `task.created`, `task.updated` and `task.reopened`, limited to your
    shopping list. Copy the secret, it is shown only once.
-3. Put all three values into `.env` and restart the service:
+3. Put all three values into `.env` and run `docker compose up -d`:
 
    ```
    OPENTODO_URL=https://todo.example.com

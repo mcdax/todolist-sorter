@@ -130,16 +130,19 @@ async def test_rename_and_project_list(server, project):
     assert [p.id for p in await _backend().list_projects()] == ["p1"]
 
 
-def _event(name: str, tid: str = "t1", project_id: str | None = "p1") -> bytes:
-    return json.dumps({"event": name, "data": {"task": _task(tid, 1, project_id=project_id)}}).encode()
+def _event(name: str, *changed: str, tid: str = "t1", project_id: str | None = "p1") -> bytes:
+    changes = {field: {"from": None, "to": None} for field in changed}
+    return json.dumps({"event": name, "data": {"task": _task(tid, 1, project_id=project_id)}, "changes": changes}).encode()
 
 
 @pytest.mark.parametrize("body, status, touched", [
     (_event("task.created"), "queued", True),
     (_event("task.reopened"), "queued", True),
-    (_event("task.updated"), "queued", True),
-    (_event("task.updated", tid="ours"), "suppressed", False),
-    (_event("task.created", tid="ours"), "queued", True),
+    (_event("task.updated", "title"), "queued", True),
+    (_event("task.updated", "title", tid="just-sorted"), "queued", True),
+    (_event("task.updated", "project_id"), "queued", True),
+    (_event("task.updated", "position"), "ignored", False),
+    (_event("task.updated", "labels", "due"), "ignored", False),
     (_event("task.completed"), "ignored", False),
     (_event("task.created", project_id=None), "ignored", False),
     (_event("task.created", project_id="p9"), "ignored", False),
@@ -157,7 +160,7 @@ def test_webhook_route(engine, session, project, body, status, touched):
     session.commit()
     registry, suppression = BackendRegistry(), SuppressionTracker()
     registry.register(_backend())
-    suppression.mark(project.id, ["ours"], 30)
+    suppression.mark(project.id, ["just-sorted"], 30)
     app = FastAPI()
     app.include_router(build_webhook_router(
         registry=registry, debouncer=Debouncer(), suppression=suppression,
