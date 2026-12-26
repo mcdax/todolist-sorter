@@ -27,16 +27,15 @@ class ProjectCreate(BaseModel):
     )
     provider: str = Field(
         description=(
-            "Task-backend provider identifier. Only `todoist` is supported "
-            "today."
+            "Task-backend provider identifier: `todoist` or `opentodo`."
         ),
-        examples=["todoist"],
+        examples=["todoist", "opentodo"],
     )
     external_project_id: str = Field(
         description=(
             "Provider-side project id (for Todoist: the numeric id from "
-            "the project URL, passed as a string). Unique together with "
-            "`provider`."
+            "the project URL, passed as a string; for OpenTodo: the "
+            "project's UUID). Unique together with `provider`."
         ),
         examples=["2345678901"],
     )

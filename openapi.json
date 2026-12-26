@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Todolist Sorter",
-    "description": "Self-hosted service that watches a Todoist project for new items and reorders them into a user-defined category sequence using an LLM. Optionally also transforms item content (typo fixes, emoji) based on per-project `additional_instructions`.\n\n**Auth.** Management endpoints require an `X-API-Key: <APP_API_KEY>` header. The webhook, OAuth callback, health probe, and `/setup` pages are public.\n\nFirst-time setup: open `/setup` in a browser.",
+    "description": "Self-hosted service that watches a Todoist or OpenTodo project for new items and reorders them into a user-defined category sequence using an LLM. Optionally also transforms item content (typo fixes, emoji) based on per-project `additional_instructions`.\n\n**Auth.** Management endpoints require an `X-API-Key: <APP_API_KEY>` header. The webhook, OAuth callback, health probe, and `/setup` pages are public.\n\nFirst-time setup: open `/setup` in a browser.",
     "contact": {
       "name": "Source on GitHub",
       "url": "https://github.com/mcdax/todolist-sorter"
@@ -864,7 +864,7 @@
           "webhook"
         ],
         "summary": "Provider webhook receiver",
-        "description": "Receives webhook events from a task provider (currently `todoist`). Verifies the provider-specific signature (`X-Todoist-Hmac-SHA256` for Todoist), parses the event body, and either schedules a sort (via the debouncer) or drops the event with status `ignored` / `suppressed`. Always responds 200 with a JSON `{status: ...}` body so the provider will not retry.",
+        "description": "Receives webhook events from a task provider (`todoist` or `opentodo`). Verifies the provider-specific signature (`X-Todoist-Hmac-SHA256` or `X-OpenTodo-Signature`), parses the event body, and either schedules a sort (via the debouncer) or drops the event with status `ignored` / `suppressed`. Always responds 200 with a JSON `{status: ...}` body so the provider will not retry.",
         "operationId": "receive_webhook__provider__post",
         "parameters": [
           {
@@ -1264,15 +1264,16 @@
           "provider": {
             "type": "string",
             "title": "Provider",
-            "description": "Task-backend provider identifier. Only `todoist` is supported today.",
+            "description": "Task-backend provider identifier: `todoist` or `opentodo`.",
             "examples": [
-              "todoist"
+              "todoist",
+              "opentodo"
             ]
           },
           "external_project_id": {
             "type": "string",
             "title": "External Project Id",
-            "description": "Provider-side project id (for Todoist: the numeric id from the project URL, passed as a string). Unique together with `provider`.",
+            "description": "Provider-side project id (for Todoist: the numeric id from the project URL, passed as a string; for OpenTodo: the project's UUID). Unique together with `provider`.",
             "examples": [
               "2345678901"
             ]

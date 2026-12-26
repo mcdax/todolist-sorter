@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from sqlmodel import Session, select
 
 from app.auto import sync_auto_project
+from app.backends.opentodo import OpenTodoBackend
 from app.backends.registry import BackendRegistry
 from app.backends.todoist import TodoistBackend
 from app.config import get_settings
@@ -79,6 +80,12 @@ def create_app() -> FastAPI:
         api_token=settings.todoist_api_token,
         client_secret=settings.todoist_client_secret,
     ))
+    if settings.opentodo_url:
+        registry.register(OpenTodoBackend(
+            base_url=settings.opentodo_url,
+            api_token=settings.opentodo_api_token,
+            webhook_secret=settings.opentodo_webhook_secret,
+        ))
 
     suppression = SuppressionTracker()
 
@@ -136,7 +143,7 @@ def create_app() -> FastAPI:
         title="Todolist Sorter",
         version="0.1.0",
         description=(
-            "Self-hosted service that watches a Todoist project for new "
+            "Self-hosted service that watches a Todoist or OpenTodo project for new "
             "items and reorders them into a user-defined category "
             "sequence using an LLM. Optionally also transforms item "
             "content (typo fixes, emoji) based on per-project "

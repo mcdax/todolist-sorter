@@ -32,3 +32,11 @@ class TaskBackend(Protocol):
     def extract_event_name(self, payload: dict) -> str | None: ...
     def extract_item_id(self, payload: dict) -> str | None: ...
     async def list_projects(self) -> list[ProviderProject]: ...
+
+
+def get_header(headers: dict[str, str], name: str) -> str | None:
+    lower = name.lower()
+    for k, v in headers.items():
+        if k.lower() == lower:
+            return v
+    return None

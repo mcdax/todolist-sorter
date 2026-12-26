@@ -32,9 +32,9 @@ def build_webhook_router(
         tags=["webhook"],
         summary="Provider webhook receiver",
         description=(
-            "Receives webhook events from a task provider (currently "
-            "`todoist`). Verifies the provider-specific signature "
-            "(`X-Todoist-Hmac-SHA256` for Todoist), parses the event "
+            "Receives webhook events from a task provider (`todoist` or "
+            "`opentodo`). Verifies the provider-specific signature "
+            "(`X-Todoist-Hmac-SHA256` or `X-OpenTodo-Signature`), parses the event "
             "body, and either schedules a sort (via the debouncer) or "
             "drops the event with status `ignored` / `suppressed`. "
             "Always responds 200 with a JSON `{status: ...}` body so "

@@ -1,6 +1,7 @@
 # todolist-sorter
 
-Add groceries to a Todoist list in any order — the service categorises them
+Add groceries to a Todoist or [OpenTodo](https://github.com/OpenTodoApp/opentodo)
+list in any order — the service categorises them
 with an LLM and reorders them to match the route through your supermarket.
 Optionally it also fixes typos and adds emoji to item names. Designed for a
 single person running their own small server.
@@ -31,7 +32,8 @@ A few seconds later Todoist shows:
 
 You need:
 
-1. A **Todoist** account — the free plan works.
+1. A **Todoist** account — the free plan works. Or an **OpenTodo** server,
+   see [Using OpenTodo](#using-opentodo-instead-of-todoist).
 2. An **LLM provider API key**. Anthropic (Claude) is the easiest default;
    Ollama Cloud, OpenAI, Google, Mistral and a few others are supported.
 3. A **server** reachable from the public internet with a **TLS-enabled
@@ -273,6 +275,31 @@ position a few seconds later.
 
 ---
 
+## Using OpenTodo instead of Todoist
+
+No app and no OAuth needed, so steps 1, 4 and 5 fall away.
+
+1. In OpenTodo, create an API token with full access (Settings →
+   Integrations → API tokens).
+2. Create a webhook to `https://sorter.example.com/webhook/opentodo` for the
+   events `task.created`, `task.updated` and `task.reopened`, limited to your
+   shopping list. Copy the secret, it is shown only once.
+3. Put all three values into `.env` and restart the service:
+
+   ```
+   OPENTODO_URL=https://todo.example.com
+   OPENTODO_API_TOKEN=ot_…
+   OPENTODO_WEBHOOK_SECRET=…
+   ```
+
+4. Create the sorting project through the REST API below with
+   `"provider": "opentodo"` and the project's UUID as `external_project_id`.
+
+Simple mode works too: set `AUTO_PROJECT_PROVIDER=opentodo` and use the UUID
+as project id. Both providers can run side by side.
+
+---
+
 ## Advanced mode — REST API
 
 For anything more dynamic than one static list, use the REST API directly.
@@ -414,13 +441,13 @@ todolist-sorter categories remove <project-id> 5
 ## How it works (one level deeper)
 
 ```
-Todoist webhook → HMAC check → suppression check → cache fast-path
+Webhook → HMAC check → suppression check → cache fast-path
     → debouncer (collapses bursts)
     → sort cycle (locked per project):
         fetch tasks
         cache lookup; miss list → LLM (retry 0s / 2s / 5s, re-fetching on retry)
         write back transformed content (if additional_instructions is set)
-        reorder via Sync API (skipped if current order already matches)
+        reorder via the provider's API (skipped if current order already matches)
         mark suppression for all written item ids
 ```
 

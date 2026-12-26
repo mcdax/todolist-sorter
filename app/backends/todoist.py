@@ -9,7 +9,7 @@ from typing import ClassVar
 
 import httpx
 
-from app.backends.base import ProviderProject, Task
+from app.backends.base import ProviderProject, Task, get_header
 from app.models import SortingProject
 
 log = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ class TodoistBackend:
     # ------------------------------------------------------------------
 
     def verify_webhook(self, headers: dict[str, str], body: bytes) -> bool:
-        sig = _get_header(headers, "X-Todoist-Hmac-SHA256")
+        sig = get_header(headers, "X-Todoist-Hmac-SHA256")
         if not sig:
             if os.environ.get("WEBHOOK_DEBUG"):
                 log.warning("webhook: missing X-Todoist-Hmac-SHA256 header")
@@ -178,14 +178,3 @@ class TodoistBackend:
             )
             r.raise_for_status()
 
-
-# ------------------------------------------------------------------
-# Helpers
-# ------------------------------------------------------------------
-
-def _get_header(headers: dict[str, str], name: str) -> str | None:
-    lower = name.lower()
-    for k, v in headers.items():
-        if k.lower() == lower:
-            return v
-    return None
